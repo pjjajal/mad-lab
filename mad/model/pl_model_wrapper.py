@@ -98,6 +98,7 @@ class PLModelWrap(pl.LightningModule):
             optimizer = torch.optim.AdamW(
                 self.parameters(),
                 lr=self.mad_config.lr,
+                betas=self.mad_config.adamw_betas,
                 weight_decay=self.mad_config.weight_decay
             )
         elif self.mad_config.optimizer == 'sgd':
@@ -119,7 +120,7 @@ class PLModelWrap(pl.LightningModule):
                 eta_min=self.mad_config.min_lr,
                 last_epoch=-1
             )
-            return {'optimizer': optimizer, 'scheduler': scheduler}
+            return {'optimizer': optimizer, 'lr_scheduler': scheduler}
         elif self.mad_config.scheduler == 'plateau':
             scheduler = ReduceLROnPlateau(
                 optimizer,
@@ -127,8 +128,7 @@ class PLModelWrap(pl.LightningModule):
                 patience=self.mad_config.plateau_patience,
                 factor=self.mad_config.plateau_factor,
                 min_lr=self.mad_config.min_lr,
-                verbose=True
             )
-            return {'optimizer': optimizer, 'scheduler': scheduler, 'monitor': "test/Loss_epoch"}
+            return {'optimizer': optimizer, 'lr_scheduler': scheduler, 'monitor': "test/Loss_epoch"}
         else:
             raise ValueError(f"invalid scheduler: {self.mad_config.scheduler}")

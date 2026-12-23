@@ -79,7 +79,10 @@ KEY_TO_SHORTHAND = {
     'epochs': 'e',
     'batch_size': 'bs',
     'optimizer': 'opt',
-    'scheduler': 'sch'
+    'scheduler': 'sch',
+    'adamw_beta1': 'b1',
+    'adamw_beta2': 'b2',
+    'accuracy_stopping_threshold': 'ast',
 }
 # Mapping shorthands back to their key names:
 SHORTHAND_TO_KEY = {v: k for k,v in KEY_TO_SHORTHAND.items()}
@@ -145,6 +148,14 @@ def make_log_path(
             if is_bool(v):
                 v = int(bool(v))
             path += f'{KEY_TO_SHORTHAND[k]}-{v}_'
+
+    beta1, beta2 = mad_config.adamw_betas
+    for key, value in {
+        'adamw_beta1': beta1,
+        'adamw_beta2': beta2,
+        'accuracy_stopping_threshold': mad_config.accuracy_stopping_threshold,
+    }.items():
+        path += f"{KEY_TO_SHORTHAND[key]}-{str(value).replace('.', '#')}_"
 
     path += f'model-{model_id}_'
 

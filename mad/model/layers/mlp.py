@@ -47,6 +47,7 @@ class GLU(nn.Module):
 
     Args:
         dim (int): Width of the model.
+        dim_inner (int, optional): Explicit inner width. Otherwise use the default rounded expansion.
         drop_rate (float, optional): Dropout rate.
         act (tp.Callable, optional): Activation function for the gate.
         bias (bool, optional): If True, bias is included in linear projections.
@@ -59,6 +60,7 @@ class GLU(nn.Module):
         act = nn.Sigmoid(),
         bias = False,
         multiple_of = 16,
+        dim_inner: int = None,
         *args, **kwargs
     ):
         super().__init__()
@@ -66,8 +68,9 @@ class GLU(nn.Module):
         self.act = act
         self.multiple_of = multiple_of
 
-        dim_inner = int(2 * dim * 4 / 3)
-        dim_inner = self.multiple_of * ((dim_inner + multiple_of - 1) // multiple_of)
+        if dim_inner is None:
+            dim_inner = int(2 * dim * 4 / 3)
+            dim_inner = self.multiple_of * ((dim_inner + multiple_of - 1) // multiple_of)
 
         self.w1 = nn.Linear(dim, dim_inner, bias=bias)
         self.w2 = nn.Linear(dim, dim_inner, bias=bias)
@@ -89,6 +92,7 @@ class SwiGLU(GLU):
 
     Args:
         dim (int): Width of the model.
+        dim_inner (int, optional): Explicit inner width. Otherwise use the default rounded expansion.
         drop_rate (float, optional): Dropout rate.
         bias (bool, optional): If True, bias is included in linear projections.
         multiple_of (int, optional): Make suer inner width is multiple of this.
@@ -98,6 +102,7 @@ class SwiGLU(GLU):
         drop_rate = 0.,
         bias = False,
         multiple_of = 16,
+        dim_inner: int = None,
         *args, **kwargs
     ) -> None:
         super().__init__(
@@ -106,6 +111,7 @@ class SwiGLU(GLU):
             act=nn.SiLU(),
             bias=bias,
             multiple_of=multiple_of,
+            dim_inner=dim_inner,
         )
 
 

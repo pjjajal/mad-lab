@@ -2,11 +2,9 @@ import os
 import argparse
 import yaml
 import torch
-import ray
 
 import typing as tp
 import numpy as np
-import ray.util.multiprocessing as mp
 
 from train import train
 from mad.registry import layer_registry, model_registry
@@ -125,6 +123,8 @@ def benchmark(
         return results
 
     if gpus > 1:
+        import ray
+        import ray.util.multiprocessing as mp
 
         @ray.remote(num_gpus=1./num_trials_gpu, num_cpus=num_cpus_trial)
         def select_gpu_and_train(args):
@@ -233,5 +233,6 @@ if __name__ == '__main__':
         log_to_wandb=args['log_to_wandb'],
         wandb_project=args['wandb_project'],
         save_checkpoints=args['save_checkpoints'],
+        precision=args['precision'],
         ray_tmp_path=args['ray_tmp_path']
     )

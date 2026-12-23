@@ -45,6 +45,8 @@ def get_args():
     parser.add_argument('--scheduler', type=str, default='cosine', choices=['plateau', 'cosine', 'none'], help='learning rate scheduler used for training')
     parser.add_argument('--early-stop', action=argparse.BooleanOptionalAction, default=False, help='if True, training is stopped when validation accuracy does not improve anymore for training epochs specified by stop-patience')
     parser.add_argument('--stop-patience', type=int, default=20, help='patience for early stopping (in training epochs)')
+    parser.add_argument('--accuracy-stopping-threshold', type=float, default=0.999,
+                        help='stop when evaluation accuracy reaches this value')
     parser.add_argument('--plateau-patience', type=int, default=5, help='patience for plateau scheduler (in training epochs)')
     parser.add_argument('--plateau-factor', type=float, default=0.9, help='learning rate reduce factor for plateau scheduler')
     parser.add_argument('--accelerator', type=str, default='cuda', help='accelerator used for training')
@@ -55,6 +57,8 @@ def get_args():
     parser.add_argument('--lr', type=float, default=5e-4, help='learning rate for optimizer')
     parser.add_argument('--min-lr', type=float, default=1e-6, help='minimum learning rate for cosine learning rate scheduler')
     parser.add_argument('--weight-decay', type=float, default=0., help='weight decay for optimizer')
+    parser.add_argument('--adamw-betas', type=float, nargs=2, default=(0.9, 0.98),
+                        help='first and second AdamW momentum coefficients')
 
     # logging: 
     parser.add_argument('--log-base-path', type=str, default='./logs', help='path where training logs are stored')
@@ -91,7 +95,8 @@ def train(
     log_to_csv: bool = True,
     log_to_wandb: bool = False,
     wandb_project: str = 'MAD',
-    save_checkpoints: bool = True
+    save_checkpoints: bool = True,
+    model_wrapper_cls=PLModelWrap,
 ) -> pd.DataFrame:
     """
     Train a model with given configuration and log results.
@@ -104,6 +109,7 @@ def train(
         log_to_wandb (bool): if True, log results to Weights & Biases
         wandb_project (str): name of Weights & Biases project to log to
         save_checkpoints (bool): if True, save model checkpoints
+        model_wrapper_cls: Lightning module constructor for the trial
 
     Returns:
         results_df (pd.DataFrame): results of training
@@ -128,7 +134,7 @@ def train(
 
     # PyTorch Lightning Model Wrap.
 
-    model_wrapped = PLModelWrap(model=model, mad_config=mad_config)
+    model_wrapped = model_wrapper_cls(model=model, mad_config=mad_config)
 
     # Make Data.
 
@@ -165,7 +171,7 @@ def train(
     early_stop = pl.callbacks.EarlyStopping(
         monitor='test/Accuracy_epoch',
         min_delta=0.00,
-        stopping_threshold=0.999,
+        stopping_threshold=mad_config.accuracy_stopping_threshold,
         patience=mad_config.stop_patience if mad_config.early_stop else mad_config.epochs,
         verbose=True,
         mode='max'

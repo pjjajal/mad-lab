@@ -54,9 +54,11 @@ class MADConfig(BaseConfig):
     lr: float = 5e-4
     weight_decay: float = 0.
     optimizer: str = 'adamw'
+    adamw_betas: tp.Tuple[float, float] = (0.9, 0.98)
     scheduler: str = 'cosine'
     min_lr: float = 1e-6
     early_stop: bool = False
+    accuracy_stopping_threshold: tp.Optional[float] = 0.999
     stop_patience: int = 20
     plateau_patience: int = 5
     plateau_factor: float = 0.9
@@ -133,18 +135,24 @@ class MADModelConfig(BaseConfig):
     position_embeds: tp.Callable = None
     embed_drop_rate: float = 0.0
 
-    def build_model_from_registry(self):
-        """build a model from components registered in MAD"""
+    def build_model_from_registry(self, *, layer_overrides=None, layer_factories=None):
+        """Build a MAD model, optionally overriding per-layer settings and constructors."""
+        layer_overrides = layer_overrides or {}
+        layer_factories = layer_factories or {}
         layer_configs = []
         for layer in self.layers:
             _cfg = load_yml(os.path.join(get_base_path(), layer_registry[layer]['cfg']))
+            _cfg.update(layer_overrides.get(layer, {}))
             _cfg['dim'] = self.dim
             _cfg['max_length'] = self.max_length
             layer_configs.append(_cfg)
         model = model_registry[self.backbone](
             dim=self.dim,
             vocab_size=self.vocab_size,
-            layers=[layer_registry[l]['module'] for l in self.layers],
+            layers=[
+                layer_factories[l] if l in layer_factories else layer_registry[l]['module']
+                for l in self.layers
+            ],
             layer_cfgs=layer_configs,
             max_length=self.max_length,
             norm=self.norm,

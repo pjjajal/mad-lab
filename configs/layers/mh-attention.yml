@@ -3,5 +3,7 @@ causal: true
 n_heads: 16
 rotary_emb_dim: 8
 dropout: 0
+qkv_proj_bias: false
+out_proj_bias: false
 window_size: [-1, -1]
 use_flash_attn: true
